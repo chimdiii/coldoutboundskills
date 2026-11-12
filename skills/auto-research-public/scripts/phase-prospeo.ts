@@ -9,6 +9,8 @@
  *   npx tsx scripts/phase-prospeo.ts --filters-file=/tmp/auto/filters.json --max-leads=1000 --out=/tmp/auto/leads.json
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 

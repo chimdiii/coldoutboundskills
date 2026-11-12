@@ -3,6 +3,15 @@ name: smartlead-inbox-manager
 description: Programmatic inbox management for Smartlead. Enable/disable warmup with correct ramp settings, set signatures in bulk, tag inboxes (active vs insurance), and pull inbox health dashboards. Use after creating a new batch of inboxes via /zapmail-domain-setup-public, or when managing an existing Smartlead account at scale. Triggers on "turn on warmup", "set signatures", "tag inboxes", "inbox health", "set up new inboxes".
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # Smartlead Inbox Manager
 
 Zapmail hands you hundreds of new inboxes. Smartlead needs them configured: warmup enabled with the right ramp, signatures set so emails don't look bare, tags applied so you know which are active vs insurance, and health monitored so dead inboxes get recycled.

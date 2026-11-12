@@ -2,6 +2,8 @@
 // Import with: import { env, readCsv, writeCsv, sleep, retry, ... } from "./_lib.ts";
 
 import fs from "node:fs";
+import { config } from "dotenv";
+import { parse } from "csv-parse/sync";
 import path from "node:path";
 import readline from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -13,24 +15,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export function loadEnv(): Record<string, string> {
-  const skillRoot = path.resolve(__dirname, "..");
-  const envPath = path.join(skillRoot, ".env");
-  if (!fs.existsSync(envPath)) return process.env as Record<string, string>;
-  const raw = fs.readFileSync(envPath, "utf8");
-  const out: Record<string, string> = { ...(process.env as Record<string, string>) };
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eq = trimmed.indexOf("=");
-    if (eq === -1) continue;
-    const key = trimmed.slice(0, eq).trim();
-    let val = trimmed.slice(eq + 1).trim();
-    if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    if (!out[key]) out[key] = val;
+  // Shell values win; root .env is shared by all installed skills.
+  for (const file of [path.resolve(__dirname, "../../..", ".env"), path.resolve(__dirname, "..", ".env")]) {
+    config({ path: file, quiet: true, override: false });
   }
-  return out;
+  return process.env as Record<string, string>;
 }
 export const env = loadEnv();
 
@@ -49,6 +38,13 @@ export function parseArgs(argv: string[] = process.argv.slice(2)): { flags: Reco
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a.startsWith("--")) {
+      const equals = a.indexOf("=");
+      if (equals !== -1) {
+        const key = a.slice(2, equals);
+        const value = a.slice(equals + 1);
+        flags[key] = flags[key] === undefined ? value : `${flags[key]}|${value}`;
+        continue;
+      }
       const key = a.slice(2);
       const next = argv[i + 1];
       if (next && !next.startsWith("--")) {
@@ -79,16 +75,7 @@ export function multiFlag(flags: Record<string, string | boolean>, key: string):
 // CSV (minimal, handles quoted fields)
 // ─────────────────────────────────────────────────────────
 export function readCsv(filepath: string): Record<string, string>[] {
-  const raw = fs.readFileSync(filepath, "utf8");
-  const lines = raw.split(/\r?\n/).filter(l => l.length > 0);
-  if (lines.length === 0) return [];
-  const headers = parseCsvLine(lines[0]);
-  return lines.slice(1).map(line => {
-    const values = parseCsvLine(line);
-    const row: Record<string, string> = {};
-    headers.forEach((h, i) => { row[h] = values[i] ?? ""; });
-    return row;
-  });
+  return parse(fs.readFileSync(filepath, "utf8"), { columns: true, bom: true, skip_empty_lines: true });
 }
 
 export function writeCsv(filepath: string, rows: Record<string, any>[]): void {
@@ -96,7 +83,7 @@ export function writeCsv(filepath: string, rows: Record<string, any>[]): void {
     fs.writeFileSync(filepath, "");
     return;
   }
-  const headers = Array.from(rows.reduce((s, r) => { Object.keys(r).forEach(k => s.add(k)); return s; }, new Set<string>()));
+  const headers = Array.from(rows.reduce<Set<string>>((s, r) => { Object.keys(r).forEach(k => s.add(k)); return s; }, new Set<string>()));
   const out: string[] = [headers.join(",")];
   for (const r of rows) {
     out.push(headers.map(h => escapeCsv(r[h])).join(","));

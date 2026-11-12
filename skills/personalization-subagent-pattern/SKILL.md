@@ -3,6 +3,15 @@ name: personalization-subagent-pattern
 description: Reusable approval-loop pattern for fanning out lead personalization across parallel Claude Code Task sub-agents. Shows the user 1 sample personalization, collects feedback, runs 10 more, approves, runs 10 more — stops when 2 consecutive rounds have zero edits, then scales to the full list. ALWAYS uses Claude Code Task tool sub-agents — never an external Anthropic/OpenAI API key. Use when any skill needs per-lead custom variables (situation lines, value lines, CTAs).
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # Personalization Sub-Agent Pattern
 
 Cold email personalization at scale requires per-lead generation. Claude Code's Task tool lets you fan out to many sub-agents in parallel, each personalizing a slice of the lead list. This skill defines the reusable approval-loop pattern.

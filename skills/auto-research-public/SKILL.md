@@ -3,6 +3,15 @@ name: auto-research-public
 description: Autonomous cold email campaign launcher. Takes one target company domain, scrapes their website, generates an ICP with Claude, pulls matching leads via Prospeo, enriches emails + company descriptions, personalizes each lead with parallel Claude Code Task sub-agents (A/B/C variants), and uploads as a live Smartlead campaign. Uses local JSON files for state (no database required). Use for automated daily campaign launches after you have an initial `client-profile.yaml` from /icp-onboarding. Triggers on "auto-research", "launch an automated campaign", "daily campaign", "run the research loop".
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # Auto Research (Public)
 
 Automated end-to-end campaign launcher. Feed it one target company domain, get back a live Smartlead campaign with per-lead personalization — in about 20 minutes.

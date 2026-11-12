@@ -10,7 +10,7 @@
  * DKIM selector defaults to "default" (Zapmail convention). Override with --dkim-selector=XYZ.
  */
 
-import { execSync } from "child_process";
+import { resolveTxt } from "node:dns/promises";
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 
@@ -28,11 +28,12 @@ function parseArgs() {
   };
 }
 
-function dig(name: string): string {
+async function dig(name: string): Promise<string> {
   try {
-    return execSync(`dig TXT ${name} +short`, { timeout: 10000 }).toString().trim();
-  } catch (err) {
-    return "";
+    return (await resolveTxt(name)).map(chunks => chunks.join("")).join("\n");
+  } catch (err: any) {
+    if (["ENODATA", "ENOTFOUND"].includes(err.code)) return "";
+    throw new Error(`DNS lookup failed for ${name}: ${err.code ?? err.message}`);
   }
 }
 
@@ -49,10 +50,10 @@ interface AuthRow {
   notes: string;
 }
 
-function check(domain: string, dkimSelector: string): AuthRow {
-  const spfRaw = dig(domain);
-  const dkimRaw = dig(`${dkimSelector}._domainkey.${domain}`);
-  const dmarcRaw = dig(`_dmarc.${domain}`);
+async function check(domain: string, dkimSelector: string): Promise<AuthRow> {
+  const spfRaw = await dig(domain);
+  const dkimRaw = await dig(`${dkimSelector}._domainkey.${domain}`);
+  const dmarcRaw = await dig(`_dmarc.${domain}`);
 
   const spfMatches = spfRaw.split("\n").filter((l) => l.includes("v=spf1"));
   const spf = spfMatches[0]?.replace(/^"|"$/g, "") ?? "";
@@ -143,7 +144,7 @@ async function main() {
   console.error(`Checking ${domains.length} domains...`);
   const rows: AuthRow[] = [];
   for (let i = 0; i < domains.length; i++) {
-    rows.push(check(domains[i], dkimSelector));
+    rows.push(await check(domains[i], dkimSelector));
     if ((i + 1) % 10 === 0) console.error(`  ${i + 1}/${domains.length}`);
   }
 

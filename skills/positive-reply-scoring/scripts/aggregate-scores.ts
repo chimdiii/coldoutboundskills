@@ -10,6 +10,8 @@
  *   npx tsx scripts/aggregate-scores.ts --replies=/tmp/classified-replies.json --campaign-id=12345
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 

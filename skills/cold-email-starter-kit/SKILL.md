@@ -3,6 +3,15 @@ name: cold-email-starter-kit
 description: Complete beginner-friendly cold email toolkit. Walks from zero to launched campaign — domain purchase, inbox setup, list building, copywriting, enrichment, and sending via Smartlead or Instantly. Use when setting up cold email for the first time, launching a new campaign, teaching someone cold email, or when you need an end-to-end guide that bundles strategy, copy, infrastructure, and API references in one place.
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # Cold Email Starter Kit
 
 A complete system for running cold email. Follow it top-to-bottom and you will have purchased domains, created warmed inboxes, built a lead list, written a campaign, and sent your first emails. Designed for beginners — no prior cold email experience required.

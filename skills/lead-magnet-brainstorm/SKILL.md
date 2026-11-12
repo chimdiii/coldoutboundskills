@@ -3,6 +3,15 @@ name: lead-magnet-brainstorm
 description: Helps the user come up with free lead magnets or hooks to offer in cold emails. Asks about their business, what they can legally give away, and what would be genuinely valuable to their ICP. Returns 5-10 concrete offer ideas with example CTA phrasings. Use when the user says their campaign "needs a hook", "needs an offer", "what can I give away", or when ICP onboarding flagged a missing lead magnet.
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # Lead Magnet Brainstorm
 
 Cold emails with a concrete free offer outperform "book a call" asks by 3-10x. This skill helps the user find an offer they can actually deliver.

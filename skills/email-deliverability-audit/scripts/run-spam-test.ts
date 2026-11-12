@@ -13,6 +13,8 @@
  *   - Takes 5-20 minutes to complete.
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 

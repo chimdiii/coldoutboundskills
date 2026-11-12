@@ -17,6 +17,8 @@
  *   npx tsx scripts/audit-performance.ts --campaign-ids=12345,67890 --out=/tmp/audit/perf
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 

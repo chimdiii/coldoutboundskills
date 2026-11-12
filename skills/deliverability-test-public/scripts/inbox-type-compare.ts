@@ -1,4 +1,5 @@
 #!/usr/bin/env tsx
+import "../../cold-email-starter-kit/scripts/_lib.ts";
 /**
  * Compare reply / bounce rates across inbox types (Gmail / Outlook / SMTP)
  * for a Smartlead account.

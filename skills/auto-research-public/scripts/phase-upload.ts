@@ -17,6 +17,8 @@
  *     --activate
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 
@@ -193,6 +195,8 @@ async function main() {
     await new Promise((r) => setTimeout(r, 300));
   }
   console.error(`  Uploaded ${uploaded} leads`);
+
+  if (uploaded !== leads.length) throw new Error(`Partial upload: ${uploaded}/${leads.length}. Campaign remains DRAFT.`);
 
   // 5. Settings + schedule
   await slPost(`/campaigns/${campaignId}/settings`, {

@@ -12,6 +12,8 @@
  *   npx tsx scripts/phase-enrich.ts --leads-file=/tmp/auto/leads.json --out=/tmp/auto/enriched.json
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { readFileSync, writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 

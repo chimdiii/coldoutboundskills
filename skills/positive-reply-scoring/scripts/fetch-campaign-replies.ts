@@ -14,6 +14,8 @@
  *   --since=YYYY-MM-DD    Only replies after this date
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { writeFileSync } from "fs";
 
 const API_BASE = "https://server.smartlead.ai/api/v1";

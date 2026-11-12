@@ -14,11 +14,15 @@
  *   --client-id=X    Smartlead sub-client ID (if your account uses sub-clients)
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { readFileSync } from "fs";
+import { parse as parseYaml } from "yaml";
+import { parse as parseCsvRecords } from "csv-parse/sync";
 
 const API = "https://server.smartlead.ai/api/v1";
 const API_KEY = process.env.SMARTLEAD_API_KEY;
-if (!API_KEY) {
+if (!API_KEY && !process.argv.includes("--dry-run")) {
   console.error("Missing env: SMARTLEAD_API_KEY");
   process.exit(1);
 }
@@ -55,189 +59,12 @@ function parseArgs() {
 // ---------- CSV parsing ----------
 
 function parseCsv(text: string): { headers: string[]; rows: Record<string, string>[] } {
-  const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => l.length);
-  if (!lines.length) return { headers: [], rows: [] };
-  const headers = parseCsvLine(lines[0]);
-  const rows = lines.slice(1).map((l) => {
-    const cols = parseCsvLine(l);
-    const r: Record<string, string> = {};
-    headers.forEach((h, i) => (r[h] = (cols[i] ?? "").trim()));
-    return r;
-  });
-  return { headers, rows };
+  const records: string[][] = parseCsvRecords(text, { bom: true, skip_empty_lines: true });
+  const headers = records.shift() ?? [];
+  return { headers, rows: records.map(values => Object.fromEntries(headers.map((h, i) => [h, (values[i] ?? "").trim()]))) };
 }
 
-function parseCsvLine(line: string): string[] {
-  const out: string[] = [];
-  let cur = "";
-  let inQ = false;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
-    if (inQ) {
-      if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-      else if (c === '"') inQ = false;
-      else cur += c;
-    } else {
-      if (c === '"') inQ = true;
-      else if (c === ",") { out.push(cur); cur = ""; }
-      else cur += c;
-    }
-  }
-  out.push(cur);
-  return out;
-}
-
-// ---------- minimal YAML parser ----------
-// Supports the subset we need: nested maps, lists of maps, scalars (strings/numbers/bools), array literals [1,2,3].
-// Does NOT support: anchors, tags, multi-line folded/literal strings (|, >), flow-style maps {}.
-// Quoted strings ("...") are supported for values with special chars.
-
-type YamlValue = string | number | boolean | null | YamlValue[] | { [k: string]: YamlValue };
-
-function parseYaml(text: string): YamlValue {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
-  // Strip comments (but not inside quoted strings — simple heuristic)
-  const cleaned: { indent: number; content: string }[] = [];
-  for (const raw of lines) {
-    let line = raw;
-    // strip trailing comment if not inside quotes
-    let inQuote: string | null = null;
-    let commentAt = -1;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (inQuote) {
-        if (c === inQuote && line[i - 1] !== "\\") inQuote = null;
-      } else {
-        if (c === '"' || c === "'") inQuote = c;
-        else if (c === "#") { commentAt = i; break; }
-      }
-    }
-    if (commentAt >= 0) line = line.slice(0, commentAt);
-    const trimmedRight = line.replace(/\s+$/, "");
-    if (!trimmedRight.trim()) continue;
-    const indent = trimmedRight.search(/\S/);
-    cleaned.push({ indent, content: trimmedRight.slice(indent) });
-  }
-
-  let idx = 0;
-  function parseBlock(parentIndent: number): YamlValue {
-    if (idx >= cleaned.length) return null;
-    const firstIndent = cleaned[idx].indent;
-    if (firstIndent <= parentIndent) return null;
-    // detect list vs map
-    if (cleaned[idx].content.startsWith("- ")) return parseList(firstIndent);
-    return parseMap(firstIndent);
-  }
-
-  function parseMap(indent: number): Record<string, YamlValue> {
-    const obj: Record<string, YamlValue> = {};
-    while (idx < cleaned.length) {
-      const line = cleaned[idx];
-      if (line.indent < indent) break;
-      if (line.indent > indent) {
-        throw new Error(`Unexpected indent on line: ${line.content}`);
-      }
-      const content = line.content;
-      const colonIdx = findColon(content);
-      if (colonIdx === -1) {
-        throw new Error(`Expected key: value, got: ${content}`);
-      }
-      const key = content.slice(0, colonIdx).trim();
-      const afterColon = content.slice(colonIdx + 1).trim();
-      idx++;
-      if (afterColon === "") {
-        // nested block
-        obj[key] = parseBlock(indent);
-      } else {
-        obj[key] = parseScalar(afterColon);
-      }
-    }
-    return obj;
-  }
-
-  function parseList(indent: number): YamlValue[] {
-    const arr: YamlValue[] = [];
-    while (idx < cleaned.length) {
-      const line = cleaned[idx];
-      if (line.indent < indent) break;
-      if (line.indent > indent || !line.content.startsWith("- ")) break;
-      const afterDash = line.content.slice(2);
-      idx++;
-      if (afterDash.trim() === "") {
-        // "- " alone → nested block follows
-        arr.push(parseBlock(indent));
-        continue;
-      }
-      // Check if it's a key: value on the same line as -
-      const colonIdx = findColon(afterDash);
-      if (colonIdx !== -1 && !afterDash.trim().startsWith('"') && !afterDash.trim().startsWith("'")) {
-        // inline map starting with `- key: value`
-        // Treat this line's key:value as the first entry in a map, then keep parsing subsequent lines at indent+2.
-        const key = afterDash.slice(0, colonIdx).trim();
-        const afterKey = afterDash.slice(colonIdx + 1).trim();
-        const obj: Record<string, YamlValue> = {};
-        if (afterKey === "") {
-          obj[key] = parseBlock(indent + 2);
-        } else {
-          obj[key] = parseScalar(afterKey);
-        }
-        // continue parsing more map keys at indent + 2
-        while (idx < cleaned.length) {
-          const nl = cleaned[idx];
-          if (nl.indent <= indent) break;
-          if (nl.content.startsWith("- ")) break;
-          const ci = findColon(nl.content);
-          if (ci === -1) break;
-          const k2 = nl.content.slice(0, ci).trim();
-          const v2 = nl.content.slice(ci + 1).trim();
-          idx++;
-          if (v2 === "") obj[k2] = parseBlock(nl.indent);
-          else obj[k2] = parseScalar(v2);
-        }
-        arr.push(obj);
-      } else {
-        arr.push(parseScalar(afterDash));
-      }
-    }
-    return arr;
-  }
-
-  return parseBlock(-1);
-}
-
-function findColon(s: string): number {
-  let inQuote: string | null = null;
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i];
-    if (inQuote) {
-      if (c === inQuote && s[i - 1] !== "\\") inQuote = null;
-    } else {
-      if (c === '"' || c === "'") inQuote = c;
-      else if (c === ":") return i;
-    }
-  }
-  return -1;
-}
-
-function parseScalar(s: string): YamlValue {
-  const t = s.trim();
-  if (!t) return "";
-  if (t === "true") return true;
-  if (t === "false") return false;
-  if (t === "null" || t === "~") return null;
-  if (/^-?\d+$/.test(t)) return Number(t);
-  if (/^-?\d+\.\d+$/.test(t)) return Number(t);
-  if (t.startsWith("[") && t.endsWith("]")) {
-    const inner = t.slice(1, -1).trim();
-    if (!inner) return [];
-    return inner.split(",").map((x) => parseScalar(x.trim()));
-  }
-  if ((t.startsWith('"') && t.endsWith('"')) || (t.startsWith("'") && t.endsWith("'"))) {
-    return t.slice(1, -1).replace(/\\"/g, '"').replace(/\\n/g, "\n");
-  }
-  return t;
-}
-
+// Full YAML support, including multiline copy.
 // ---------- Smartlead API helpers ----------
 
 async function slPost(path: string, body: any): Promise<any> {
@@ -339,6 +166,15 @@ async function main() {
   const variantCount = v.sequences.reduce((s: number, seq: any) => s + seq.variants.length, 0);
   console.error(`  ${v.sequences.length} sequences, ${variantCount} total variants`);
 
+  if (!leads.length) throw new Error("leads.csv has no leads");
+  for (const lead of leads) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email || "")) throw new Error("Invalid or missing lead email");
+  }
+  if (process.argv.includes("--dry-run")) {
+    console.log(JSON.stringify({ dryRun: true, campaign: v.name, leads: leads.length, sequences: v.sequences.length, variants: variantCount, status: "DRAFT", networkRequests: 0 }));
+    return;
+  }
+
   // 3. Create campaign
   console.error(`Creating Smartlead campaign "${v.name}"...`);
   const createBody: any = { name: v.name };
@@ -391,6 +227,7 @@ async function main() {
       } else throw err;
     }
   }
+  if (!attachIds.length || retries >= 10) throw new Error("Failed to attach inboxes; campaign remains DRAFT");
   console.error(`  ✓ ${attachIds.length} inboxes attached (tag=${v.inbox_selection.tag}, LRU)`);
 
   // 6. Upload leads in batches
@@ -419,6 +256,8 @@ async function main() {
     await new Promise((r) => setTimeout(r, 300));
   }
   console.error(`\n  ✓ ${uploaded} leads uploaded`);
+
+  if (uploaded !== leads.length) throw new Error(`Partial upload: ${uploaded}/${leads.length}. Campaign remains DRAFT; review before retrying.`);
 
   // 7. Settings (track off, stop on reply)
   await slPost(`/campaigns/${campaignId}/settings`, {

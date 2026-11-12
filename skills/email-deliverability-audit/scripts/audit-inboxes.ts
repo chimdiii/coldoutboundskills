@@ -8,6 +8,8 @@
  *   npx tsx scripts/audit-inboxes.ts --tag=active --out=/tmp/audit/active.csv
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { writeFileSync, mkdirSync } from "fs";
 import { dirname } from "path";
 

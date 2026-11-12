@@ -9,6 +9,8 @@
  *   npx tsx scripts/discover.ts --domains="..." --negation-domains="..." --max-companies=1000 --out=...
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { writeFileSync } from "fs";
 
 const DISCOLIKE_BASE = "https://api.discolike.com/v1";

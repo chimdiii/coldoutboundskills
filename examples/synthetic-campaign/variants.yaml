@@ -1,0 +1,21 @@
+name: Synthetic installation test - do not send
+schedule:
+  timezone: Africa/Lagos
+  days: [1, 2, 3, 4, 5]
+  start_hour: "09:00"
+  end_hour: "16:00"
+  min_time_btw_emails: 10
+  max_leads_per_day: 20
+inbox_selection:
+  tag: active
+  count: 1
+sequences:
+  - step: 1
+    delay_days: 0
+    variants:
+      - label: A
+        subject: Sample report for {{company_name}}
+        body: |
+          Hi {{first_name}},
+          This is synthetic installation-test copy.
+          No email should be sent from this fixture.

@@ -7,6 +7,8 @@
  */
 
 import { readFileSync, writeFileSync } from "fs";
+import { parse } from "csv-parse/sync";
+import { parse as parseYaml } from "yaml";
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -22,31 +24,10 @@ function parseArgs() {
 }
 
 function parseCsv(text: string): { headers: string[]; rows: Record<string, string>[] } {
-  const lines = text.trim().split("\n");
-  const headers = lines[0].split(",").map((h) => h.replace(/^"|"$/g, "").trim().toLowerCase());
-  const rows = lines.slice(1).map((line) => {
-    const cols: string[] = [];
-    let cur = "";
-    let inQ = false;
-    for (let i = 0; i < line.length; i++) {
-      const c = line[i];
-      if (c === '"') {
-        inQ = !inQ;
-      } else if (c === "," && !inQ) {
-        cols.push(cur);
-        cur = "";
-      } else {
-        cur += c;
-      }
-    }
-    cols.push(cur);
-    const row: Record<string, string> = {};
-    headers.forEach((h, i) => {
-      row[h] = (cols[i] ?? "").replace(/^"|"$/g, "").trim();
-    });
-    return row;
-  });
-  return { headers, rows };
+  const records: string[][] = parse(text, { bom: true, skip_empty_lines: true });
+  const headers = (records.shift() ?? []).map(h => h.trim().toLowerCase());
+  if (!headers.includes("email")) throw new Error("CSV must contain an email column");
+  return { headers, rows: records.map(values => Object.fromEntries(headers.map((h, i) => [h, (values[i] ?? "").trim()]))) };
 }
 
 function getField(row: Record<string, string>, candidates: string[]): string {
@@ -122,15 +103,12 @@ function main() {
   let icpHeadcountMin = 0;
   let icpHeadcountMax = Infinity;
   if (icpFile) {
-    const text = readFileSync(icpFile, "utf8");
-    const titleMatch = text.match(/job_titles:\s*\n((?:\s+-\s+.+\n?)+)/);
-    if (titleMatch) icpTitles = titleMatch[1].split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
-    const indMatch = text.match(/industries_in:\s*\n((?:\s+-\s+.+\n?)+)/);
-    if (indMatch) icpIndustries = indMatch[1].split("\n").map((l) => l.replace(/^\s*-\s*/, "").trim()).filter(Boolean);
-    const minMatch = text.match(/headcount_min:\s*(\d+)/);
-    if (minMatch) icpHeadcountMin = Number(minMatch[1]);
-    const maxMatch = text.match(/headcount_max:\s*(\d+)/);
-    if (maxMatch) icpHeadcountMax = Number(maxMatch[1]);
+    const profile = parseYaml(readFileSync(icpFile, "utf8"));
+    const filters = profile.icp ?? profile;
+    icpTitles = filters.job_titles ?? [];
+    icpIndustries = filters.industries_in ?? [];
+    icpHeadcountMin = filters.headcount_min ?? 0;
+    icpHeadcountMax = filters.headcount_max ?? Infinity;
   }
 
   // Dimension 1: Email verification coverage (requires verified_status col)
@@ -171,7 +149,7 @@ function main() {
     const tLower = icpTitles.map((t) => t.toLowerCase());
     for (const r of rows) {
       const t = (getField(r, ["job_title", "title"]) || "").toLowerCase();
-      if (t && tLower.some((i) => t.includes(i.toLowerCase()) || i.toLowerCase().includes(t.split(" ")[0]))) {
+      if (t && tLower.some((i) => t.includes(i.toLowerCase()))) {
         titleRelevant++;
       }
     }
@@ -195,16 +173,16 @@ function main() {
 
   // Dimension 7: ICP fit (industry + headcount)
   let icpFitCount = 0;
-  if (icpIndustries.length || icpHeadcountMin > 0) {
+  if (icpIndustries.length || icpHeadcountMin > 0 || Number.isFinite(icpHeadcountMax)) {
     for (const r of rows) {
       const ind = (r.company_industry || "").toLowerCase();
       const hc = Number(r.company_headcount || 0);
       const indMatch = icpIndustries.length === 0 || icpIndustries.some((i) => ind.includes(i.toLowerCase()));
-      const hcMatch = hc === 0 || (hc >= icpHeadcountMin && hc <= icpHeadcountMax);
+      const hcMatch = (icpHeadcountMin === 0 && !Number.isFinite(icpHeadcountMax)) || (hc > 0 && hc >= icpHeadcountMin && hc <= icpHeadcountMax);
       if (indMatch && hcMatch) icpFitCount++;
     }
   }
-  const icpFitScore = icpIndustries.length || icpHeadcountMin > 0 ? Math.round((icpFitCount / total) * 100) : -1;
+  const icpFitScore = icpIndustries.length || icpHeadcountMin > 0 || Number.isFinite(icpHeadcountMax) ? Math.round((icpFitCount / total) * 100) : -1;
 
   // Dimension 8: Name quality
   let fakeNames = 0;

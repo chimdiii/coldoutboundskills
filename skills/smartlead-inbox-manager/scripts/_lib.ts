@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import "../../cold-email-starter-kit/scripts/_lib.ts";
 /**
  * Shared utilities for smartlead-inbox-manager scripts.
  */
@@ -111,7 +113,6 @@ export async function selectInboxes(args: string[]): Promise<InboxAccount[]> {
 
   const csv = parseFlag(args, "--ids-from-csv");
   if (csv) {
-    const { readFileSync } = require("fs");
     const text = readFileSync(csv, "utf8");
     const lines = text.trim().split("\n");
     const header = lines[0].split(",");

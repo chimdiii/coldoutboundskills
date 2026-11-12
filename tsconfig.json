@@ -1,0 +1,1 @@
+{"compilerOptions":{"target":"ES2022","module":"ESNext","moduleResolution":"bundler","esModuleInterop":true,"allowImportingTsExtensions":true,"skipLibCheck":true,"noEmit":true},"include":["skills/**/*.ts","tools/**/*.ts","tests/**/*.ts"]}

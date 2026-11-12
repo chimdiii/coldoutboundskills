@@ -3,6 +3,15 @@ name: icp-prompt-builder
 description: Interactive loop that builds and tunes an AI prompt for evaluating whether a company fits a client's ICP. Run after any list-building skill (disco-like, blitz-list-builder, google-maps-list-builder, prospeo-full-export) to qualify companies before scaling. Iterates batches of 10 companies with user feedback, stops when 2 consecutive rounds have zero corrections, saves the final prompt for reuse. Always uses Claude Code Task sub-agents — never an external API key.
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # ICP Prompt Builder
 
 Before you pay to pull 5,000 companies, tune a qualification prompt on 10-50 of them. This skill walks you through the iterative loop.
@@ -127,15 +136,9 @@ icp_qualification_prompt:
   final_batch_size: 10
 ```
 
-3. Print a one-liner for the next skill:
-
-```
-Prompt locked. To score your 5000 companies:
-  npx tsx ~/cold-email-ai-skills/skills/icp-prompt-builder/scripts/score-batch.ts \
-    --prompt-file=profiles/<slug>/icp-prompt.txt \
-    --companies=path/to/companies.csv \
-    --out=scored.csv
-```
+3. Report the saved prompt path. This repository does not bundle a
+`score-batch.ts` executable. Apply the prompt through the host agent in batches,
+preserving the approval loop below; do not advertise a missing CLI.
 
 ## Approval-loop rules (important)
 
@@ -147,13 +150,11 @@ Prompt locked. To score your 5000 companies:
 
 ## Using the tuned prompt at scale
 
-Once saved, the prompt is applied to the full list via `scripts/score-batch.ts`. Options:
-
-**Option A (free, slow)** — run through Claude Code Task sub-agents in batches of 20 companies per agent. Good for <500 total.
-
-**Option B (paid, fast)** — export prompt + companies to OpenAI / Anthropic API with parallelism. Good for 500-50,000.
-
-The script supports both. Default is Option A to keep everything inside Claude Code.
+Once saved, apply the prompt through the host agent in batches of 20 companies.
+Use host-native delegation when available. If unavailable, process the batches
+in the main conversation. No additional model API or MCP server is required.
+For paid external-model execution at scale, implement and validate a separate runner;
+none is bundled here.
 
 ## Recommended flow
 
@@ -190,7 +191,7 @@ Tell the AI about the fields you have access to in the prompt preamble.
 
 ## Scripts
 
-- `scripts/score-batch.ts` — apply tuned prompt to a CSV of companies
+- No batch-scoring executable is bundled; scoring uses the host agent.
 
 ## What to do next
 

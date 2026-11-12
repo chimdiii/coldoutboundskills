@@ -11,6 +11,8 @@
  *     --out=contacts.csv
  */
 
+import "../../cold-email-starter-kit/scripts/_lib.ts";
+
 import { readFileSync, writeFileSync } from "fs";
 
 const BLITZ_API_KEY = process.env.BLITZ_API_KEY;

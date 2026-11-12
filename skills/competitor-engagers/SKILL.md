@@ -4,6 +4,15 @@ description: Find people actively engaging with competitor LinkedIn posts. Given
 user_invocable: true
 ---
 
+> Codex compatibility: resolve paths from this skill's installed directory or the
+> repository checkout; historical `~/cold-email-ai-skills` paths are examples.
+> Run TypeScript scripts with the checkout's local `tsx` (installed by `npm ci`).
+> Claude's Task tool means host-native agent delegation; use sequential batches
+> if delegation is unavailable. No MCP server is required. `/email-waterfall`
+> and `/GEX:Full-TAM-Waterfall` are not included; use a separately configured
+> email-verification provider or obtain the missing workflow before invoking them.
+
+
 # Competitor Engagers
 
 Finds people who are actively engaging with your competitors on LinkedIn — the highest-intent prospects for cold outreach.
@@ -14,69 +23,22 @@ After collecting the engager CSV, sample ~50 rows and run `/icp-prompt-builder` 
 
 **Why required:** unfiltered engager lists typically have 30-50% non-ICP rows (fans, peers, recruiters, students). Running `/icp-prompt-builder` on a 50-row sample, tuning the qualification prompt, then applying it to the full list cuts wasted enrichment + send costs. Takes 10-15 min.
 
-## Setup (First Time Only)
+## Implementation status
 
-Before running, ensure these environment variables are set in `~/.env`:
+This repository contains the workflow guide, but does **not** include the
+competitor-engagers CLI or an npm command for it. Do not run the previously
+referenced `npm run competitor-engagers` command: there is no implementation.
+No automated run, resume, or auth-check is available from this skill alone.
 
-```
-RAPIDAPI_KEY=<your key from https://rapidapi.com/apibuilderz/api/realtime-linkedin-bulk-data>
-OPENROUTER_API_KEY=<your key from https://openrouter.ai/keys>
-```
+For a manual run, obtain competitor LinkedIn URLs from the user, use an available
+LinkedIn data provider with its documented API and the user's RapidAPI subscription,
+then deduplicate engagement records and qualify them with `/icp-prompt-builder`.
+Do not invent provider endpoints. An automated scraper needs a separate implementation
+and live provider validation before this workflow can run unattended.
 
-Test your credentials:
-```bash
-npm run competitor-engagers -- --check-auth
-```
-
-## Steps
-
-1. Parse the user's input. They must provide a website URL (e.g., "clay.com"). Ask for:
-   - How many competitors to discover (default: 20)
-   - Posts per company (default: 30)
-   - Any specific competitor LinkedIn URLs to include
-
-   If the user just says "run it" or provides only a URL, use all defaults.
-
-2. Run the auth preflight check:
-   ```bash
-   npm run competitor-engagers -- --check-auth
-   ```
-   If it fails, help the user set up their API keys.
-
-3. Run the main script:
-   ```bash
-   npm run competitor-engagers -- --url={domain} --competitors={count} --posts={postsPerCompany} {--extra-competitor=URL ...} --verbose
-   ```
-
-4. The script prints live progress. It can take 30-120 minutes for a full run (20 competitors x 200 employees x engagement collection). If interrupted, re-run with `--resume`:
-   ```bash
-   npm run competitor-engagers -- --url={domain} --resume
-   ```
-
-5. Once complete, read the output CSV from `~/output/competitor-engagers/` and present:
-   - Total unique engagers found
-   - Top 10 most active engagers (by total_engagements)
-   - Breakdown by competitor
-   - Output file path
-
-6. Offer follow-up actions:
-   - "Want to filter to only people with 3+ engagements?"
-   - "Want to enrich these with email addresses?"
-   - "Want to run this for a different company?"
-   - "Want me to start a dry run first to validate the competitor list?"
-
-## CLI Reference
-
-```
---url=<domain>            Target company domain (required)
---competitors=<n>         AI-discovered competitor count (default: 20)
---posts=<n>               Posts per company (default: 30)
---extra-competitor=<url>  Add a competitor manually (repeatable)
---dry-run                 Discover competitors only, skip engagement scraping
---resume                  Resume from checkpoint after interruption
---verbose                 Detailed per-request logging
---check-auth              Test API credentials and exit
-```
+Provider requirements: `RAPIDAPI_KEY` plus a Realtime LinkedIn Bulk Data subscription.
+`OPENROUTER_API_KEY` is optional for an independently implemented AI discovery step.
+Store credentials in the repository-root `.env` or environment settings.
 
 ## Notes
 

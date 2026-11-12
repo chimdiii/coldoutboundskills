@@ -8,7 +8,7 @@ Open-source [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/
 
 ## What's in here
 
-29 skills organized in 5 tracks.
+28 skills organized in 5 tracks.
 
 **New to cold email? Start with `/cold-email-kickoff`.** It orchestrates ICP → lead magnet → campaign strategy → plan in one guided flow.
 
@@ -52,15 +52,24 @@ Open-source [Claude Code skills](https://docs.anthropic.com/en/docs/claude-code/
 
 ## Getting started
 
-### 1. Install Claude Code
+### 1. Choose your skill host
 
-This repo is designed for Claude Code. Install from https://claude.com/claude-code.
+Originally written for Claude Code; this fork also includes a Codex skill installer.
+Use Node.js 22+ and npm. Run commands below from the repository root.
+`npm run install:skills` registers all 28 skills under `$CODEX_HOME/skills`
+(default `~/.codex/skills`) using links to this checkout. Keep the checkout in place.
+Start a new Codex session to refresh skill discovery. For another host, install
+its skill folders through that host's supported mechanism.
+
+Read [installation and service requirements](docs/installation.md) for compatibility
+limits, optional services, and a repeatable synthetic test.
 
 ### 2. Clone and configure
 
 ```bash
-git clone <this-repo-url> ~/cold-email-ai-skills
-cd ~/cold-email-ai-skills
+git clone --depth 1 --filter=blob:none --sparse https://github.com/chimdiii/coldoutboundskills.git cold-email-ai-skills
+cd cold-email-ai-skills
+git sparse-checkout set skills docs tools tests examples
 cp .env.example .env
 # Edit .env with your API keys (you don't need all of them — only the skills you'll use)
 ```
@@ -68,15 +77,17 @@ cp .env.example .env
 ### 3. Install dependencies
 
 ```bash
-npm install -g tsx
-cd skills/cold-email-starter-kit
-npm install
+npm ci
+npm run validate:skills
+npm run check
+npm test
+npm run install:skills
 ```
 
 ### 4. Verify credentials
 
 ```bash
-npx tsx skills/cold-email-starter-kit/scripts/verify-credentials.ts
+npm run verify:credentials
 ```
 
 ### 5. Start with the kickoff orchestrator

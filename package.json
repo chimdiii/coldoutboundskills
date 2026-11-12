@@ -1,0 +1,26 @@
+{
+  "name": "coldoutboundskills",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "verify:credentials": "tsx skills/cold-email-starter-kit/scripts/verify-credentials.ts",
+    "install:skills": "node tools/install-skills.mjs",
+    "validate:skills": "tsx tools/validate-skills.ts"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "dotenv": "^17.2.3",
+    "tsx": "^4.20.6",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3"
+  }
+}
