@@ -67,7 +67,7 @@ limits, optional services, and a repeatable synthetic test.
 ### 2. Clone and configure
 
 ```bash
-git clone --depth 1 --filter=blob:none --sparse https://github.com/chimdiii/coldoutboundskills.git cold-email-ai-skills
+git clone --branch codex/verify-outbound-installation --depth 1 --filter=blob:none --sparse https://github.com/chimdiii/coldoutboundskills.git cold-email-ai-skills
 cd cold-email-ai-skills
 git sparse-checkout set skills docs tools tests examples
 cp .env.example .env

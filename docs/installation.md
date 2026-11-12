@@ -10,7 +10,8 @@ to `/workspace/work/outbound/skills`. Keep the checkout in place. This installs
 into this managed environment; it does not install onto your personal computer
 or activate a ChatGPT plugin. Restart the Codex session to refresh its skill list.
 The current session's skill catalog did not hot-refresh after registration.
-GitHub remains the source; these repairs are local and have not been pushed.
+Repairs are saved on the review branch `codex/verify-outbound-installation` in
+`chimdiii/coldoutboundskills`; the default branch has not been changed.
 
 ## Reproduce the installation
 
